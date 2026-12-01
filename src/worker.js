@@ -2006,10 +2006,7 @@ function renderBlogSection(identity, posts) {
   if (!posts || posts.length === 0)
     return "";
   const cards = posts.map((p) => {
-    const cover = p.cover_image_url || unsplashUrl(
-      (UNSPLASH_HEROES[VERTICAL_ALIASES[String(identity.vertical || "").toLowerCase()] || "default"] || UNSPLASH_HEROES.default)[hashStr(p.slug) % 3],
-      800
-    );
+    const cover = p.cover_image_url || (p.domain ? `https://${p.domain}/media/hero.jpg` : `https://${identity.host}/media/hero.jpg`);
     const authorBrand = brandify(p.domain || "");
     const authorLink = p.domain && p.domain !== identity.host ? `https://${p.domain}/blog/${encodeURIComponent(p.slug)}` : `/blog/${encodeURIComponent(p.slug)}`;
     const dateStr = (p.published_at || "").slice(0, 10);
@@ -2222,8 +2219,22 @@ function mbSubject(host) {
   const core = words.filter((w) => !MB_SUFFIXES.includes(w));
   return (core.length ? core : words).join(" ").slice(0, 80) || mbSlug(host);
 }
+var MB_NETWORK_FALLBACK = MB_CDN + "/hero/network-shared-win-1920.jpg";
 async function mediabotHero(request, env, ctx) {
-  const host = new URL(request.url).hostname.toLowerCase().replace(/^www\./, "");
+  const reqUrl = new URL(request.url);
+  let host = reqUrl.hostname.toLowerCase().replace(/^www\./, "");
+  if (host.endsWith(".workers.dev")) {
+    // Beta preview: render the previewed domain's MediaBot image. Without a key here, ask the live domain (its shard holds the key).
+    const ck = ((request.headers.get("cookie") || "").match(/(?:^|;\s*)__host=([a-z0-9.-]+)/i) || [])[1];
+    if (ck) host = ck.toLowerCase();
+    if (ck && !env.MEDIABOT_KEY) {
+      try {
+        const live = await fetch(`https://${host}/media/hero.jpg`, { redirect: "follow" });
+        if (live.ok && String(live.headers.get("content-type") || "").startsWith("image/") && !/unsplash|pexels/i.test(live.url || ""))
+          return new Response(live.body, { status: 200, headers: { "content-type": live.headers.get("content-type"), "cache-control": "public, max-age=3600", "x-image-credit": "MediaBot.com" } });
+      } catch (_) {}
+    }
+  }
   const slug = mbSlug(host);
   const cdnUrl = `${MB_CDN}/hero/${slug}-1920.jpg?l=2`;
   const serve = (r) => new Response(r.body, { status: 200, headers: { "content-type": r.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=604800", "x-image-credit": "MediaBot.com" } });
@@ -2234,7 +2245,7 @@ async function mediabotHero(request, env, ctx) {
     const recentFail = await caches.default.match(failKey).catch(() => null);
     const lockKey = "mb_gen:" + slug;
     const locked = recentFail || (env.KV ? await env.KV.get(lockKey).catch(() => null) : null);
-    if (!locked) {
+    if (!locked && env.MEDIABOT_KEY) {
       if (env.KV) await env.KV.put(lockKey, "1", { expirationTtl: 300 }).catch(() => null);
       const subject = mbSubject(host);
       const g = await fetch("https://mediabot.com/api/generate", { method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": env.MEDIABOT_KEY }, body: JSON.stringify({ domain: host, kind: "hero", scene: `a medium-wide editorial photograph about ${subject}, wide composition with open space on the left, natural light, no storefronts, no signage, no screens` }) });
@@ -2247,20 +2258,21 @@ async function mediabotHero(request, env, ctx) {
     }
   } catch (e) {
   }
-  const pool = UNSPLASH_HEROES.default;
-  return Response.redirect(unsplashUrl(pool[0], 1920), 302);
+  // Never stock photography: fall back to a MediaBot network image (short cache so the domain's own image replaces it once generated).
+  try {
+    const nf = await fetch(MB_NETWORK_FALLBACK);
+    if (nf.ok) return new Response(nf.body, { status: 200, headers: { "content-type": nf.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=600", "x-image-credit": "MediaBot.com", "x-image-fallback": "network" } });
+  } catch (_) {}
+  return Response.redirect(MB_NETWORK_FALLBACK, 302);
 }
 function heroImageUrl(slug, vertical, tier, env, host) {
-  if (env && env.MEDIABOT_KEY && host)
+  // Every domain's hero comes from MediaBot via /media/hero.jpg (CDN hit, on-demand generation, or MediaBot network fallback).
+  if (host)
     return `https://${host}/media/hero.jpg`;
-  const shellKey = VERTICAL_ALIASES[String(vertical || "").toLowerCase()] || "default";
-  const pool = UNSPLASH_HEROES[shellKey] || UNSPLASH_HEROES.default;
-  const idx = hashStr(slug) % pool.length;
-  const unsplashFallback = unsplashUrl(pool[idx], 1920);
   if (env && env.HERO_BASE && tier <= 2) {
     return `${env.HERO_BASE.replace(/\/+$/, "")}/hero/${slug}-1920.webp`;
   }
-  return unsplashFallback;
+  return MB_NETWORK_FALLBACK;
 }
 __name(heroImageUrl, "heroImageUrl");
 function hashStr(s) {
@@ -4001,7 +4013,7 @@ function v4PageView(env, ctx, request, host, path) {
 __name(v4PageView, "v4PageView");
 var worker_default = {
   async fetch(request, env, ctx) {
-    if (env.MEDIABOT_KEY && new URL(request.url).pathname === "/media/hero.jpg")
+    if (new URL(request.url).pathname === "/media/hero.jpg")
       return mediabotHero(request, env, ctx);
     const __vg = await __vosSpamGate(request, env, ctx);
     if (__vg) return __vg;
