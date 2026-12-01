@@ -94,7 +94,7 @@ def main():
         for p in ["/", "/about", "/join", "/build", "/invest", "/contact", "/sponsor", "/no-such-page", "/api/status", "/.well-known/agent.json"]:
             st, body = probe(base + p, ck)
             want = 404 if p == "/no-such-page" else 200
-            good = st == want and "eshares" not in body.lower()
+            good = st == want and "eshares" not in body.lower() and (p.startswith("/api") or p.startswith("/.well") or d.split(".")[0] in body.lower()) and "workers.dev</h1>" not in body.lower()
             fails += 0 if good else 1
             line.append(f"{p}:{st}{'' if good else '!'}")
         log(f"{d}: " + "  ".join(line))
