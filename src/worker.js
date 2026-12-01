@@ -4007,8 +4007,20 @@ var worker_default = {
     if (__vg) return __vg;
 
     const url = new URL(request.url);
-    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    let host = url.hostname.toLowerCase().replace(/^www\./, "");
+    // Beta preview only: on *.workers.dev, render a real domain via ?__host=example.com (remembered in a cookie).
+    let __setPreview = null;
+    if (host.endsWith(".workers.dev")) {
+      const q = url.searchParams.get("__host");
+      const ck = ((request.headers.get("cookie") || "").match(/(?:^|;\s*)__host=([a-z0-9.-]+)/i) || [])[1];
+      const ph = String(q || ck || "").toLowerCase().replace(/^www\./, "");
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(ph)) { host = ph; if (q) __setPreview = ph; }
+    }
     const pathEarly = url.pathname;
+    if (__setPreview) {
+      url.searchParams.delete("__host");
+      return new Response(null, { status: 302, headers: { "location": url.pathname + url.search, "set-cookie": `__host=${__setPreview}; Path=/; Max-Age=3600; SameSite=Lax; Secure` } });
+    }
     if (request.method === "GET" && (pathEarly === "/" || pathEarly === "/index.html")) {
       const _ec = caches.default;
       const _ck = new Request("https://" + host + "/__page_v4__", { method: "GET" });
