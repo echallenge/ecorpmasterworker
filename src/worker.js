@@ -4123,6 +4123,7 @@ var worker_default = {
         });
       }
       const _sub = path.replace(/\/+$/, "").slice(1);
+      if (_sub === "related") return new Response(null, { status: 301, headers: { "location": "/about" } });
       if (method === "GET" && (_sub === "refer" || _sub === "terms" || _sub === "privacy" || V4_INNER_PAGES.includes(_sub))) {
         const identity = await loadIdentity(host, env);
         v4PageView(env, ctx, request, identity.host, "/" + _sub);
