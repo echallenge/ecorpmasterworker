@@ -4086,7 +4086,7 @@ var worker_default = {
     }
     if (request.method === "GET" && (pathEarly === "/" || pathEarly === "/index.html")) {
       const _ec = caches.default;
-      const _ck = new Request("https://" + host + "/__page_v4__", { method: "GET" });
+      const _ck = new Request("https://" + host + "/__page_" + VERSION + "__", { method: "GET" });
       const _hit = await _ec.match(_ck);
       if (_hit)
         return _hit;
@@ -4231,7 +4231,7 @@ var worker_default = {
         });
         if (request.method === "GET" && ctx) {
           const _ec2 = caches.default;
-          const _ck2 = new Request("https://" + host + "/__page_v4__", { method: "GET" });
+          const _ck2 = new Request("https://" + host + "/__page_" + VERSION + "__", { method: "GET" });
           ctx.waitUntil(_ec2.put(_ck2, _pr.clone()));
         }
         return _pr;
