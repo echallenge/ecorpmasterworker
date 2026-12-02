@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 NEW = os.path.join(ROOT, "src", "worker.js")
 SNAP = os.path.join(ROOT, "shards")
+PREV = os.path.join(ROOT, "src", "worker.v4.0.js")  # rollback target once shards are on v4.0 (falls back to the shard snapshot)
+TARGET = re.search(r'var VERSION = "([^"]+)"', open(NEW, encoding="utf-8").read()).group(1)
 DOMAINS = os.path.expanduser("~/fleet-repair/engineb_domains.json")
 ORDER = ["amber-lander-v2", "identity-lander", "identity-lander-v2", "universal-overflow-3", "amber-lander-canary",
          "amber-lander-v3", "universal-overflow-2", "universal-default", "universal-overflow-1"]
@@ -70,9 +72,20 @@ def get(url):
 STATE = os.path.join(ROOT, "rollout-state.json")
 
 
+def rollback_code(name):
+    # shards already serving engine-b-v4 roll back to the previous v4 build; others to their pre-v4 snapshot
+    st_live = state_live.get(name)
+    if st_live and os.path.exists(PREV):
+        return open(PREV, "rb").read()
+    return open(os.path.join(SNAP, name, "worker.js"), "rb").read()
+
+
+state_live = {}
+
+
 def is_v4(domain):
     st, h, _ = get(f"https://{domain}/?v4probe={time.time()}")
-    return st == 200 and any(k.lower() == "x-template" and v == "engine-b-v4" for k, v in h.items())
+    return st == 200 and any(k.lower() == "x-version" and v == TARGET for k, v in h.items())
 
 
 def verify(domain):
@@ -81,7 +94,7 @@ def verify(domain):
     st, h, b = get(f"https://{domain}/?v4check={int(time.time())}")
     body = b.decode("utf-8", "replace")
     if st != 200: fails.append(f"home {st}")
-    if h.get("x-version") != "4.0.0" and h.get("X-Version") != "4.0.0" and "4.0.0" not in str(h): fails.append("home not v4 (x-version)")
+    if not any(k.lower() == "x-version" and v == TARGET for k, v in h.items()): fails.append(f"home not {TARGET} (x-version)")
     if re.search(r"eshares", body, re.I): fails.append("home eShares")
     if re.search(r"unsplash|pexels", body, re.I): fails.append("home stock photo")
     for p in PAGES:
@@ -107,7 +120,7 @@ def main():
     for d, w in doms.items():
         by.setdefault(w, []).append(d)
     code = open(NEW, "rb").read()
-    print(f"START engine-b v4 rollout: {', '.join(shards)}")
+    print(f"START engine-b {TARGET} rollout: {', '.join(shards)}")
     tok = getpass.getpass("Paste Cloudflare token (hidden, not saved): ").strip()
     lst = call(tok, "GET", f"/accounts/{ACCT}/workers/scripts")
     if not lst.get("success"):
@@ -126,8 +139,10 @@ def main():
                 sample.append(d)
             if len(sample) == 3:
                 break
+        _h = get(f"https://{sample[0]}/")[1] if sample else {}
+        state_live[name] = any(k.lower() == "x-template" and v == "engine-b-v4" for k, v in _h.items())
         if sample and all(is_v4(d) for d in sample):
-            log(f"{name} is already on v4; skipping"); done.append(name); continue
+            log(f"{name} is already on {TARGET}; skipping"); done.append(name); continue
         if len(sample) < 3:
             log(f"STOP: could not find 3 live sample domains on {name} (found {sample})"); break
         log(f"samples: {', '.join(sample)}")
@@ -148,17 +163,17 @@ def main():
         after = call(tok, "GET", f"/accounts/{ACCT}/workers/scripts/{name}/settings")["result"].get("bindings", [])
         if sorted(b.get("name", "") for b in before) != sorted(b.get("name", "") for b in after):
             log(f"BINDINGS CHANGED {len(before)} -> {len(after)}: rolling back")
-            upload(tok, name, open(os.path.join(SNAP, name, "worker.js"), "rb").read(), compat, flags)
+            upload(tok, name, rollback_code(name), compat, flags)
             break
         state[name] = (r.get("result") or {}).get("modified_on", "") or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
         json.dump(state, open(STATE, "w"))
-        log(f"uploaded v4, bindings unchanged ({len(after)}: {', '.join(b['name'] for b in after)})")
+        log(f"uploaded {TARGET}, bindings unchanged ({len(after)}: {', '.join(b['name'] for b in after)})")
         # wait for the edge: every sample must answer v4 five times in a row (max ~3 min)
         streak, t0 = 0, time.time()
         while streak < 5 * len(sample) and time.time() - t0 < 180:
             streak = streak + 1 if all(is_v4(d) for d in sample) else 0
             time.sleep(2)
-        log(f"edge serving v4 after {int(time.time() - t0)}s" if streak >= 5 * len(sample) else "edge still mixed after 180s; verifying anyway")
+        log(f"edge serving {TARGET} after {int(time.time() - t0)}s" if streak >= 5 * len(sample) else "edge still mixed after 180s; verifying anyway")
         bad = {}
         for d in sample:
             f = verify(d)
@@ -168,14 +183,14 @@ def main():
             if f: bad[d] = f
         if bad:
             log(f"ROLLING BACK {name} to its 2026-12-01 snapshot and stopping.")
-            rb = upload(tok, name, open(os.path.join(SNAP, name, "worker.js"), "rb").read(), compat, flags)
+            rb = upload(tok, name, rollback_code(name), compat, flags)
             state[name] = (rb.get("result") or {}).get("modified_on", "") or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
             json.dump(state, open(STATE, "w"))
             log("rollback " + ("ok" if rb.get("success") else f"FAILED {rb.get('errors')}"))
             break
         done.append(name)
     print()
-    print(f"END engine-b v4 rollout: live on {len(done)}/{len(shards)} shards: {', '.join(done) or 'none'}. Settings backups in {bk}")
+    print(f"END engine-b {TARGET} rollout: live on {len(done)}/{len(shards)} shards: {', '.join(done) or 'none'}. Settings backups in {bk}")
 
 
 if __name__ == "__main__":

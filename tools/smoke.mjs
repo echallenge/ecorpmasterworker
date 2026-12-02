@@ -22,13 +22,14 @@ for (const host of hosts) {
   const h1s = new Set();
   const texts = {};
   for (const p of ["about", "join", "build", "invest", "contact", "sponsor", "refer", "terms", "privacy"]) {
-    const r = await get("/" + p); const h = await r.text(); const txt = strip(h.split("<main")[1] || "");
+    const r = await get("/" + p); const h = await r.text(); const txt = strip((h.split("<main")[1] || "").split("</main>")[0].replace(/<form[\s\S]*?<\/form>/g, " "));
     const h1 = (h.match(/<h1>([^<]+)<\/h1>/) || [])[1];
     ok(r.status === 200, `${p} 200`);
     ok(!/eshares/i.test(h), `${p}: no eShares`);
     ok(/<header>/.test(h) && /data-vos=badge/.test(h), `${p}: same shell (header+footer)`);
+    ok(txt.length >= 1200, `${p}: ${txt.length} chars (no forms) >= 1200`);
+    ok(!/^(About|Join|Build with|Invest in|Contact|Sponsor|Terms|Privacy) \S+\.\w+$/.test(h1 || ""), `${p}: specific h1 (${h1})`);
     if (!["refer", "terms", "privacy"].includes(p)) {
-      ok(txt.length >= 1200, `${p}: ${txt.length} chars >= 1200`);
       ok((h.match(/<section>/g) || []).length >= 2, `${p}: 2+ sections`);
       ok(/class="v4-form"/.test(h), `${p}: has form`);
       ok(h1 && !h1s.has(h1), `${p}: unique h1 (${h1})`);
@@ -45,6 +46,8 @@ for (const host of hosts) {
   const nf = await get("/no-such-page"); ok(nf.status === 404, "unknown path 404"); ok(/This page is not here/.test(await nf.text()), "branded 404");
   const sm = await (await get("/sitemap.xml")).text(); ok(/\/sponsor<\/loc>/.test(sm) && !/#how/.test(sm), "sitemap has real pages");
   const card = await get("/.well-known/agent.json"); ok(card.status === 200, "agent.json 200");
+  const ld = (hh.match(/"@type":"Organization","name":"([^"]+)"/g) || []).filter((x) => !/eCorp"/.test(x));
+  ok(ld.every((x) => /\.[a-z]{2,}"$/.test(x)), "JSON-LD uses the full brand name " + ld.join(","));
   const st = await get("/api/status"); ok(st.status === 200, "/api/status 200");
   const sk = await get("/skill.md"); ok(sk.status === 200, "/skill.md 200");
   console.log("  brand:", (hh.match(/<title>([^<]+)/) || [])[1]);

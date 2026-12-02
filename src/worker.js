@@ -500,7 +500,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var VERSION = "4.0.0";
+var VERSION = "4.1.0";
 var TEMPLATE = "engine-b-v4";
 var UPDATED = "2026-09-30";
 var PROTECTED_DOMAINS = /* @__PURE__ */ new Set([
@@ -2678,7 +2678,7 @@ function renderJsonLd(identity) {
   schemas.push({
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": identity.name,
+    "name": identity.brand,
     "url": `https://${identity.host}/`,
     "description": identity.meta_description,
     "publisher": { "@type": "Organization", "name": "eCorp", "url": "https://ecorp.com" },
@@ -2692,7 +2692,7 @@ function renderJsonLd(identity) {
   const orgSchema = {
     "@context": "https://schema.org",
     "@type": orgType,
-    "name": identity.name,
+    "name": identity.brand,
     "url": `https://${identity.host}/`,
     "description": identity.mission,
     "sameAs": (identity.cross_links || []).slice(0, 8).map((l) => `https://${l.to_domain}`)
@@ -2704,11 +2704,11 @@ function renderJsonLd(identity) {
     schemas.push({
       "@context": "https://schema.org",
       "@type": "Service",
-      "provider": { "@type": "Organization", "name": identity.name, "url": `https://${identity.host}/` },
+      "provider": { "@type": "Organization", "name": identity.brand, "url": `https://${identity.host}/` },
       "serviceType": identity.vertical,
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
-        "name": `${identity.name} Offerings`,
+        "name": `${identity.brand} Offerings`,
         "itemListElement": identity.cards.map((c, i) => ({
           "@type": "Offer",
           "position": i + 1,
@@ -2733,7 +2733,7 @@ function renderJsonLd(identity) {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "VentureOS Network", "item": "https://ventureos.com/" },
-      { "@type": "ListItem", "position": 2, "name": identity.name, "item": `https://${identity.host}/` }
+      { "@type": "ListItem", "position": 2, "name": identity.brand, "item": `https://${identity.host}/` }
     ]
   });
   if (identity.extra_schema) {
@@ -3345,28 +3345,44 @@ function renderSubpage(identity, kind) {
   <div class="step"><div class="step-num">2</div><div class="step-body"><h3>Share it</h3><p>Send it to anyone who would acquire, partner on, or join ${escapeHtml(brand)}.</p></div></div>
   <div class="step"><div class="step-num">3</div><div class="step-body"><h3>Get credit</h3><p>Qualified signups are recorded on referrals.com for this domain.</p></div></div>
 </div>
-<p class="lede"><a class="nav-cta inline" href="${go}" rel="noopener sponsored">Open referrals.com</a></p>
+<section><h2>Who to share it with</h2><div class="prose">
+<p>The best referrals are people who would genuinely use ${escapeHtml(brand)}: a colleague looking for ${escapeHtml(String(identity.exact_match_keyword || brand).toLowerCase())}, a business that could partner or sponsor, or an investor who backs focused ventures. One good introduction is worth more than a hundred cold shares.</p>
+<p>Referrals are how most good ventures on the eCorp network grow: a trusted introduction does more than any advertisement, and it costs the person you invite nothing. Everyone you refer gets the same welcome and the same direct line to the team as any other member.</p>
+<p>Referring is simple: copy your personal link from the widget on this page, send it by email, message or social post, and the visit is tagged to you automatically. Nothing else is needed from you or the person you invite.</p>
+<p>Your link is tracked for thirty days, so a person who visits now and signs up later is still credited to you. Credit and any rewards are shown in your Referrals.com dashboard.</p>
+</div></section>
+<p class="lede"><a class="nav-cta inline" href="${go}" rel="noopener sponsored">Open Referrals.com</a></p>
 <script>(function(){var d=${JSON.stringify(host)};try{var m=location.search.match(/[?&]rref=(\\d+)/);if(m)document.cookie="rref="+m[1]+";max-age=2592000;path=/;samesite=lax";}catch(e){}try{fetch("https://referrals.com/api/brand?domain="+encodeURIComponent(d)).then(function(r){return r.json()}).then(function(b){if(b&&b.in_network&&b.widgetUrl){var s=document.createElement("script");s.src=b.widgetUrl;s.async=true;document.head.appendChild(s);}}).catch(function(){})}catch(e){}})();<\/script>`;
   } else if (kind === "privacy") {
-    label = "Legal";
-    title = "Privacy";
+    label = "Privacy";
+    title = "How " + brand + " handles your information";
     description = "How " + brand + " handles the details you submit on " + host + ".";
-    main = `<div class="prose">
-<p>${escapeHtml(brand)} stores the name, email, phone, and message you submit so the inquiry can be handled for ${escapeHtml(host)}.</p>
-<p>The email signup is saved to the VNOC newsletter list for this domain. The match form is saved in the Domain Directory leads inbox for ${escapeHtml(host)}. We do not sell that information.</p>
-<p>This site loads its logo from brandidentity.com, the referral widget from referrals.com, and traffic measurement from analytics.vnoc.com.</p>
-<p>Questions go through the form on the <a href="/">homepage</a>.</p>
-</div>`;
+    main = `<section><h2>What is collected</h2><div class="prose">
+<p>${escapeHtml(brand)} stores only what you choose to send: your name, email address, and, where you add them, a phone number, company and message. Pages also record anonymous visit counts (page, referring site, country and whether the visit came from a person or an automated tool) so the team can see which pages help people.</p>
+<p>Every form is screened for spam and abuse before anything is stored. Submissions that fail the screen are discarded.</p>
+</div></section>
+<section><h2>How it is used</h2><div class="prose">
+<p>Your details are used to answer your request, to send the updates you signed up for, and to route partnership or sponsorship enquiries to the right person on the eCorp network. Inquiries are logged in the network's lead system so nothing is lost and every message gets a reply.</p>
+<p>We do not sell your information. You can ask for your details to be removed at any time through the <a href="/contact">contact page</a>, and every email includes a way to stop further messages.</p>
+</div></section>
+<section><h2>Services this site uses</h2><div class="prose">
+<p>The logo is served by BrandIdentity.com, images by MediaBot.com, referral links by Referrals.com and visit measurement by analytics.vnoc.com. Each receives only what it needs to do that job, and none of them is permitted to sell it.</p>
+</div></section>`;
   } else {
-    label = "Legal";
-    title = "Terms";
+    label = "Terms";
+    title = "Terms of use for " + brand;
     description = "Terms for using " + brand + ".";
-    main = `<div class="prose">
-<p>${escapeHtml(brand)} (${escapeHtml(host)}) is a VentureOS / eCorp network property. Use the site for lawful inquiries, partnerships, and referrals.</p>
-<p>An offer or partnership request is an invitation until both sides confirm it in writing. A domain transfer, when agreed, goes through the operator's escrow process.</p>
-<p>Referral links credit ${escapeHtml(host)} on referrals.com. Sharing the link does not transfer the domain.</p>
-<p>Questions go through the form on the <a href="/">homepage</a>.</p>
-</div>`;
+    main = `<section><h2>Using this site</h2><div class="prose">
+<p>${escapeHtml(brand)} (${escapeHtml(host)}) is an eCorp venture on the AgentDAO network, operated through VentureOS. You are welcome to read, share and use this site for lawful enquiries, partnerships, sponsorships and referrals. Please do not use the forms to send spam, scrape the site at a rate that harms other visitors, or impersonate anyone.</p>
+<p>Content on this site is provided for general information. It is not legal, financial or professional advice, and you should check anything important with a qualified adviser before relying on it.</p>
+</div></section>
+<section><h2>Offers, partnerships and sponsorships</h2><div class="prose">
+<p>A partnership, sponsorship or investor request sent through this site is an expression of interest, not a contract. An arrangement becomes binding only when both sides confirm it in writing. Sponsorship placements go live once payment clears and run for the period agreed.</p>
+<p>Information on the Invest page is not an offer to sell, or a solicitation of an offer to buy, any security.</p>
+</div></section>
+<section><h2>Referrals and changes</h2><div class="prose">
+<p>Referral links credit ${escapeHtml(host)} on Referrals.com. These terms may be updated as the venture grows; the current version is always on this page. Questions go through the <a href="/contact">contact page</a>.</p>
+</div></section>`;
   }
   return `<!DOCTYPE html>
 <html lang="en">
@@ -3856,7 +3872,7 @@ function v4Page(identity, kind) {
   const dd = escapeHtml(referralGo("https://domaindirectory.com", identity.host));
   const investForm = escapeHtml(referralGo(V4_INVEST_FORM, identity.host));
   if (kind === "about") return {
-    label: "About", title: `About ${identity.brand}`,
+    label: "About", title: `${identity.brand}: ${identity.tagline && identity.tagline.length < 70 ? identity.tagline.replace(/[.!]+$/, "") : "a focused " + v4Kw(identity) + " venture"}`,
     description: `What ${identity.brand} is, who it serves, and why it exists.`,
     main: `<p class="lede">${mission || `${b} is built around one idea: make ${kw} simpler, faster and more trustworthy for the people who rely on it.`}</p>
 <section><h2>What ${b} does</h2>
@@ -3874,7 +3890,7 @@ ${cardHtml}</section>
 ${v4Form(identity, "about", [{ name: "description", type: "textarea", ph: "Your question" }], "Ask a question")}</section>`
   };
   if (kind === "join") return {
-    label: "Join", title: `Join ${identity.brand}`,
+    label: "Join", title: `Get ${v4Kw(identity)} updates and early access from ${identity.brand}`,
     description: `Become a member of ${identity.brand}: updates, early access and a direct line to the team.`,
     main: `<p class="lede">Members get the ${kw} updates that matter, first access to new tools, and a direct line to the people running ${b}.</p>
 <section><h2>What members get</h2>
@@ -3884,12 +3900,14 @@ ${v4Form(identity, "about", [{ name: "description", type: "textarea", ph: "Your 
 <div class="v4-card"><h3>A real reply</h3><p>Questions sent by members are answered by the ${b} team, with the network's specialist agents doing the legwork behind the scenes.</p></div>
 </div></section>
 <section><h2>How joining works</h2>
-<p>Tell us your name and email, and what you are looking for. You will get a welcome reply, then only the messages you signed up for. You can leave at any time with one click.</p>
+<p>Tell us your name and email, and what you are looking for. That one line about what you need decides what you hear about: product news, partner offers, or new sites in the same field. You will get a welcome reply, then only the messages you signed up for. You can leave at any time with one click.</p>
+<p>Members also get first notice when ${b} adds a new service, opens a partner program or launches a related site on the eCorp network, along with the chance to try it before it is announced anywhere else.</p>
+<p>Membership is free. There are no paid tiers hidden behind it and no sales calls; the point is to keep people who care about ${kw} close to the team building ${b}, so new tools are shaped by the people who will use them.</p>
 <p>Members can also join the wider network directory at <a href="${dd}">DomainDirectory.com</a> to discover related ventures.</p>
 ${v4Form(identity, "join", [{ name: "description", type: "textarea", ph: `What are you looking for from ${identity.brand}?` }], "Join " + identity.brand)}</section>`
   };
   if (kind === "build") return {
-    label: "Build", title: `Build with ${identity.brand}`,
+    label: "Build", title: `Partner with ${identity.brand} to serve the ${v4Kw(identity)} market`,
     description: `Partner, supply or co-build on ${identity.brand}.`,
     main: `<p class="lede">${b} grows with partners: providers who serve its visitors, builders who add tools, and operators who want to run a ${kw} business on proven infrastructure.</p>
 <section><h2>Ways to build here</h2>
@@ -3898,17 +3916,22 @@ ${v4Form(identity, "join", [{ name: "description", type: "textarea", ph: `What a
 <div class="v4-card"><h3>Add a tool</h3><p>Plug a product or API into ${b}. Every site on the network exposes MCP and A2A endpoints, so agents and apps can use what you build.</p></div>
 <div class="v4-card"><h3>Operate a venture</h3><p>Run a focused business on ${b}'s brand with shared analytics, security, lead routing and payments already in place via <a href="${vb}">VentureBuilder.com</a>.</p></div>
 </div></section>
+<section><h2>How a partnership starts</h2>
+<p>Send the short application below. The team reviews what you offer, where it fits on ${b}, and how visitors would benefit. If it is a match, you receive a one-page outline of the arrangement: what you provide, how requests reach you, how results are measured and how revenue is shared. Nothing goes live until both sides agree in writing.</p>
+<p>Partners can start small, with one service or one integration, and grow into featured placement across related sites in the network as their results come in.</p></section>
 <section><h2>What a good partner looks like</h2>
 <p>Partners answer fast, quote honestly and keep their promises. In return they get qualified demand, a share of what they help create, and a place in a network that cross-promotes its best performers.</p>
 ${v4Form(identity, "build", [{ name: "company", ph: "Company or project" }, { name: "description", type: "textarea", ph: "What would you like to build or provide?" }], "Apply to build")}</section>`
   };
   if (kind === "invest") return {
-    label: "Invest", title: `Invest in ${identity.brand}`,
+    label: "Invest", title: `Back ${identity.brand} and the ${escapeHtml(identity.vertical && identity.vertical !== "general" ? identity.vertical : "eCorp")} portfolio behind it`,
     description: `Register interest in backing ${identity.brand} and ventures like it.`,
     main: `<p class="lede">${b} is one of a portfolio of focused ventures built on premium names. Investors back the network's growth and the ventures with the strongest traction.</p>
 <section><h2>The thesis</h2>
 <p>Premium names carry built-in trust and search demand. Each one becomes a working venture with its own identity, offer and measured results, then the ventures that earn traction get more capital and attention. ${b} sits in the ${escapeHtml(identity.vertical || "general")} part of that portfolio.</p>
 <p>Every venture reports the same core numbers: visitors, members, leads and revenue. That lets investors compare ventures on evidence rather than stories.</p></section>
+<section><h2>What investors receive</h2>
+<p>Registered investors receive a periodic summary of the portfolio: which ventures are growing, what they earn, and where new capital would go next. Updates focus on evidence such as visitors, members, leads and revenue, so each venture can be judged on what it has actually done.</p></section>
 <section><h2>Register your interest</h2>
 <p>Investor relations for the whole network run through <a href="${ecorp}">eCorp.com</a>. Use the investor form there, or leave your details below and the team will follow up with information on ${b} and related ventures.</p>
 <p><a class="nav-cta inline" href="${investForm}" rel="noopener">Open the eCorp.com investor form</a></p>
@@ -3916,7 +3939,7 @@ ${v4Form(identity, "invest", [{ name: "description", type: "textarea", ph: "Tick
 <p class="v4-note">This page is for information and registering interest only. It is not an offer to sell, or a solicitation of an offer to buy, any security. Any investment would be made only through definitive documents provided directly to qualified parties.</p></section>`
   };
   if (kind === "contact") return {
-    label: "Contact", title: `Contact ${identity.brand}`,
+    label: "Contact", title: `Talk to the team behind ${identity.brand}`,
     description: `Reach the ${identity.brand} team.`,
     main: `<p class="lede">Questions, partnership ideas and press requests all reach a person at ${b}. Use the form below and you will get a reply by email.</p>
 <section><h2>What to send</h2>
@@ -3928,17 +3951,20 @@ ${v4Form(identity, "invest", [{ name: "description", type: "textarea", ph: "Tick
 </div></section>
 <section><h2>What happens next</h2>
 <p>Every message is logged, screened for spam and routed to the right inbox within minutes. You receive an email confirming it arrived, and a person follows up. If your request is about a partnership or sponsorship, include your company name and the result you are after so the reply can be specific.</p>
+<p>For anything time-sensitive, say so in your message and include the best way to reach you; urgent requests are flagged for a same-day reply where possible.</p>
 <p>We never sell or share the details you send. See the <a href="/privacy">privacy page</a> for exactly how they are handled.</p></section>
 <section><h2>Send a message</h2>
 ${v4Form(identity, "contact", [{ name: "phone", type: "tel", ph: "Phone (optional)" }, { name: "description", type: "textarea", ph: "How can we help?", req: true }], "Send message")}</section>`
   };
   if (kind === "sponsor") return {
-    label: "Sponsor", title: `Sponsor ${identity.brand}`,
+    label: "Sponsor", title: `Put your brand in front of ${v4Kw(identity)} buyers on ${identity.brand}`,
     description: `Sponsorship tiers and pricing for ${identity.brand}.`,
     main: `<p class="lede">Put your brand in front of people who come to ${b} for ${kw}. Three clear tiers, published prices, no auction.</p>
 <section><h2>Tiers and pricing</h2>
 <div class="v4-grid">${V4_SPONSOR_TIERS.map((t) => `<div class="v4-card v4-tier"><h3>${t.name} <span>${t.price}</span></h3><p>${escapeHtml(t.what)}</p></div>`).join("")}</div>
 <p>Prices are per site, per quarter. Network-wide packages across a whole vertical are available on request.</p></section>
+<section><h2>What sponsors can expect</h2>
+<p>Every placement is clearly labeled, matched to the topic of ${b}, and measured. Sponsors receive a short report each quarter showing impressions, clicks and the enquiries that came through their placement, so renewal decisions rest on results. Placements that do not fit the audience are declined, which keeps the site useful for visitors and valuable for the sponsors who are here.</p></section>
 <section><h2>Reserve a tier</h2>
 <p>Choose a tier and tell us about your brand. You will receive placement details and a payment link by email, and your sponsorship goes live once payment clears.</p>
 ${v4Form(identity, "sponsor", [{ name: "company", ph: "Brand or company", req: true }, { name: "tier", type: "select", options: V4_SPONSOR_TIERS.map((t) => t.name + " — " + t.price) }, { name: "description", type: "textarea", ph: "Anything we should know?" }], "Reserve this tier")}</section>`
@@ -3996,6 +4022,27 @@ function v4NotFound(identity) {
   return renderSubpage(identity, "404");
 }
 __name(v4NotFound, "v4NotFound");
+// VNOC card projection still carries legacy listing copy for many domains. Public card must follow
+// HR1/HR4: no boilerplate, no token talk, no acquisition price (hubs never route to buy-this-domain).
+var V4_BANNED_RE = /vibrant community|contrib token|token econom|tokenomic|exclusive community of like.minded|for sale|make an offer/i;
+function v4SanitizeCard(card, host) {
+  try {
+    const brand = brandify(host);
+    const s = card.soul || {};
+    for (const k of Object.keys(s)) {
+      if (typeof s[k] === "string" && V4_BANNED_RE.test(s[k])) delete s[k];
+    }
+    if (!s.mission) s.mission = `${brand} turns its name into a focused venture people can use today, with 2% of net revenue going to ${IMPACT_NAME}.`;
+    card.soul = s;
+    if (card.brand && (!card.brand.tagline || card.brand.tagline.toLowerCase() === String(host).toLowerCase() || V4_BANNED_RE.test(card.brand.tagline))) card.brand.tagline = `${brand}: ${card.brand.vertical && card.brand.vertical !== "General" ? card.brand.vertical : "focused"} venture on the AgentDAO network`;
+    if (card.pricing) { delete card.pricing.acquisition; if (!Object.keys(card.pricing).filter((k) => k !== "currency").length) card.pricing.sponsorship = { bronze: 500, silver: 2500, gold: 10000, period: "quarter" }; }
+    if (card.compliance && "no_sensitive_tokenomics" in card.compliance) { card.compliance.public_safe_economics = card.compliance.no_sensitive_tokenomics; delete card.compliance.no_sensitive_tokenomics; }
+    const txt = JSON.stringify(card);
+    if (V4_BANNED_RE.test(txt)) return JSON.parse(txt.replace(new RegExp(V4_BANNED_RE.source, "gi"), ""));
+  } catch (_) {}
+  return card;
+}
+__name(v4SanitizeCard, "v4SanitizeCard");
 
 function v4PageView(env, ctx, request, host, path) {
   const db = env.LEADS_DB || env.DB;
@@ -4098,8 +4145,9 @@ var worker_default = {
             { signal: AbortSignal.timeout(4000) }
           );
           if (res.ok) {
-            const card = await res.json();
+            let card = await res.json();
             if (card && card.schema === "ecorp-smart-entity/2.0") {
+              card = v4SanitizeCard(card, host);
               return new Response(JSON.stringify(card, null, 2), {
                 headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", ...cors() }
               });
