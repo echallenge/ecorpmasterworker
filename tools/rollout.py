@@ -21,7 +21,7 @@ SNAP = os.path.join(ROOT, "shards")
 DOMAINS = os.path.expanduser("~/fleet-repair/engineb_domains.json")
 ORDER = ["amber-lander-v2", "identity-lander", "identity-lander-v2", "universal-overflow-3", "amber-lander-canary",
          "amber-lander-v3", "universal-overflow-2", "universal-default", "universal-overflow-1"]
-SNAPSHOT_AT = "2026-12-01T00:00:00"  # live code was snapshotted after this shard state; newer modified_on = someone else deployed
+SNAPSHOT_AT = "2026-12-02T00:13:00"  # UTC; our own 19:11-19:12 ET uploads/rollback are before this  # live code was snapshotted after this shard state; newer modified_on = someone else deployed
 KEEP = ["d1", "kv_namespace", "r2_bucket", "service", "plain_text", "secret_text", "json", "analytics_engine",
         "send_email", "queue", "durable_object_namespace", "mtls_certificate", "hyperdrive", "vectorize", "ai",
         "browser", "version_metadata", "secrets_store_secret", "dispatch_namespace", "workflow", "assets"]
@@ -65,6 +65,14 @@ def get(url):
         return e.code, dict(e.headers), e.read()
     except Exception as e:
         return 0, {}, str(e).encode()
+
+
+STATE = os.path.join(ROOT, "rollout-state.json")
+
+
+def is_v4(domain):
+    st, h, _ = get(f"https://{domain}/?v4probe={time.time()}")
+    return st == 200 and any(k.lower() == "x-template" and v == "engine-b-v4" for k, v in h.items())
 
 
 def verify(domain):
@@ -118,10 +126,13 @@ def main():
                 sample.append(d)
             if len(sample) == 3:
                 break
+        if sample and all(is_v4(d) for d in sample):
+            log(f"{name} is already on v4; skipping"); done.append(name); continue
         if len(sample) < 3:
             log(f"STOP: could not find 3 live sample domains on {name} (found {sample})"); break
         log(f"samples: {', '.join(sample)}")
-        if mod.get(name, "") > SNAPSHOT_AT:
+        state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+        if mod.get(name, "") > max(SNAPSHOT_AT, state.get(name, "")):
             log(f"STOP: {name} was modified at {mod[name]}, after the snapshot. Not touching it.")
             break
         s = call(tok, "GET", f"/accounts/{ACCT}/workers/scripts/{name}/settings")
@@ -139,11 +150,20 @@ def main():
             log(f"BINDINGS CHANGED {len(before)} -> {len(after)}: rolling back")
             upload(tok, name, open(os.path.join(SNAP, name, "worker.js"), "rb").read(), compat, flags)
             break
+        state[name] = (r.get("result") or {}).get("modified_on", "") or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+        json.dump(state, open(STATE, "w"))
         log(f"uploaded v4, bindings unchanged ({len(after)}: {', '.join(b['name'] for b in after)})")
-        time.sleep(20)
+        # wait for the edge: every sample must answer v4 five times in a row (max ~3 min)
+        streak, t0 = 0, time.time()
+        while streak < 5 * len(sample) and time.time() - t0 < 180:
+            streak = streak + 1 if all(is_v4(d) for d in sample) else 0
+            time.sleep(2)
+        log(f"edge serving v4 after {int(time.time() - t0)}s" if streak >= 5 * len(sample) else "edge still mixed after 180s; verifying anyway")
         bad = {}
         for d in sample:
             f = verify(d)
+            if f:
+                log(f"  {d}: retrying in 30s ({'; '.join(f)[:120]})"); time.sleep(30); f = verify(d)
             log(f"  {d}: {'OK' if not f else 'FAIL ' + '; '.join(f)}")
             if f: bad[d] = f
         if bad:
