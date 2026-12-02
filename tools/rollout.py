@@ -169,6 +169,8 @@ def main():
         if bad:
             log(f"ROLLING BACK {name} to its 2026-12-01 snapshot and stopping.")
             rb = upload(tok, name, open(os.path.join(SNAP, name, "worker.js"), "rb").read(), compat, flags)
+            state[name] = (rb.get("result") or {}).get("modified_on", "") or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+            json.dump(state, open(STATE, "w"))
             log("rollback " + ("ok" if rb.get("success") else f"FAILED {rb.get('errors')}"))
             break
         done.append(name)
