@@ -3381,7 +3381,8 @@ function renderSubpage(identity, kind) {
 <p>Information on the Invest page is not an offer to sell, or a solicitation of an offer to buy, any security.</p>
 </div></section>
 <section><h2>Referrals and changes</h2><div class="prose">
-<p>Referral links credit ${escapeHtml(brand)} on Referrals.com. These terms may be updated as the venture grows; the current version is always on this page. Questions go through the <a href="/contact">contact page</a>.</p>
+<p>Referral links credit ${escapeHtml(brand)} on Referrals.com. These terms may be updated as the venture grows; the current version is always on this page. Questions go through the <a href="/contact">contact page</a>, and every message receives a reply from the team.</p>
+<p>By continuing to use this site you agree to these terms. If any part of them cannot be enforced, the rest still applies.</p>
 </div></section>`;
   }
   return `<!DOCTYPE html>
