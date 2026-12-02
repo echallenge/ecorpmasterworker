@@ -500,7 +500,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var VERSION = "4.1.0";
+var VERSION = "4.1.1";
 var TEMPLATE = "engine-b-v4";
 var UPDATED = "2026-09-30";
 var PROTECTED_DOMAINS = /* @__PURE__ */ new Set([
@@ -3338,10 +3338,10 @@ function renderSubpage(identity, kind) {
     label = "Referral program";
     title = "Share " + brand;
     description = "Send " + brand + " to someone who wants it. Referral credit is tracked on referrals.com for " + host + ".";
-    main = `<p class="lede">Send ${escapeHtml(brand)} to a buyer, partner, or builder. Referral credit stays with ${escapeHtml(host)}.</p>
+    main = `<p class="lede">Send ${escapeHtml(brand)} to a buyer, partner, or builder. Referral credit stays with ${escapeHtml(brand)}.</p>
 <figure class="shot"><img src="https://img.ventureos.com/hero/network-shared-win-1920.jpg" alt="People celebrating a shared win"><figcaption>Image: <a href="https://mediabot.com/?utm_source=referral-page&utm_medium=image_credit&utm_campaign=ecorp_media" rel="noopener">MediaBot.com</a></figcaption></figure>
 <div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><h3>Grab your link</h3><p>Use the referral widget to get a personal link for ${escapeHtml(host)}.</p></div></div>
+  <div class="step"><div class="step-num">1</div><div class="step-body"><h3>Grab your link</h3><p>Use the referral widget to get a personal link for ${escapeHtml(brand)}.</p></div></div>
   <div class="step"><div class="step-num">2</div><div class="step-body"><h3>Share it</h3><p>Send it to anyone who would acquire, partner on, or join ${escapeHtml(brand)}.</p></div></div>
   <div class="step"><div class="step-num">3</div><div class="step-body"><h3>Get credit</h3><p>Qualified signups are recorded on referrals.com for this domain.</p></div></div>
 </div>
@@ -3373,7 +3373,7 @@ function renderSubpage(identity, kind) {
     title = "Terms of use for " + brand;
     description = "Terms for using " + brand + ".";
     main = `<section><h2>Using this site</h2><div class="prose">
-<p>${escapeHtml(brand)} (${escapeHtml(host)}) is an eCorp venture on the AgentDAO network, operated through VentureOS. You are welcome to read, share and use this site for lawful enquiries, partnerships, sponsorships and referrals. Please do not use the forms to send spam, scrape the site at a rate that harms other visitors, or impersonate anyone.</p>
+<p>${escapeHtml(brand)} is an eCorp venture on the AgentDAO network, operated through VentureOS. You may read, share and use this site for lawful enquiries, partnerships, sponsorships and referrals. Please do not use the forms to send spam, scrape the site at a rate that harms other visitors, or impersonate anyone.</p>
 <p>Content on this site is provided for general information. It is not legal, financial or professional advice, and you should check anything important with a qualified adviser before relying on it.</p>
 </div></section>
 <section><h2>Offers, partnerships and sponsorships</h2><div class="prose">
@@ -3381,7 +3381,7 @@ function renderSubpage(identity, kind) {
 <p>Information on the Invest page is not an offer to sell, or a solicitation of an offer to buy, any security.</p>
 </div></section>
 <section><h2>Referrals and changes</h2><div class="prose">
-<p>Referral links credit ${escapeHtml(host)} on Referrals.com. These terms may be updated as the venture grows; the current version is always on this page. Questions go through the <a href="/contact">contact page</a>.</p>
+<p>Referral links credit ${escapeHtml(brand)} on Referrals.com. These terms may be updated as the venture grows; the current version is always on this page. Questions go through the <a href="/contact">contact page</a>.</p>
 </div></section>`;
   }
   return `<!DOCTYPE html>

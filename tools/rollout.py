@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 NEW = os.path.join(ROOT, "src", "worker.js")
 SNAP = os.path.join(ROOT, "shards")
-PREV = os.path.join(ROOT, "src", "worker.v4.0.js")  # rollback target once shards are on v4.0 (falls back to the shard snapshot)
+PREV = os.path.join(ROOT, "src", "worker.prev.js")  # rollback target: the build currently live (falls back to the shard snapshot)
 TARGET = re.search(r'var VERSION = "([^"]+)"', open(NEW, encoding="utf-8").read()).group(1)
 DOMAINS = os.path.expanduser("~/fleet-repair/engineb_domains.json")
 ORDER = ["amber-lander-v2", "identity-lander", "identity-lander-v2", "universal-overflow-3", "amber-lander-canary",
