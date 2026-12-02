@@ -49,7 +49,7 @@ The scrolling ticker, the MediaBot hero (`/media/hero.jpg`), "An eCorp Venture" 
 ## Open items (not in v4.0)
 
 1. **Content wave:** the derived copy still makes claims nobody has verified ("verified roofer network", "20,000+ smart entities", "63+ specialist agents"). Fix it in the data with trusted generator tags. No redeploy is needed.
-2. **brandify:** a few names miss their CamelCase (Domainseek.com should be DomainSeek.com). Add the missing tokens or rely on the BrandIdentity record.
+2. **brandify:** `FLEET_BRANDS` now holds 1,803 CamelCase fixes for Engine B domains (DomainSeek.com, BarterCentral.com, AngelMag.com, and so on). The 48 names still uncertain are in `docs/brand-review.csv` waiting for approval.
 3. **Numeric names** (02380.com) still render "Smart Entity" titles. They need the meaning-resolver.
 4. **Sponsor checkout:** `/sponsor` reserves a tier through a form. A real PayDirect Buy link needs a product per tier.
 5. **Footer contact email:** for now the footer links to `/contact`. A per-domain address needs Email Routing for each domain.
